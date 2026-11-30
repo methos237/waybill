@@ -1,6 +1,6 @@
-# Order Tracking
+# Waybill
 
-[![CI](https://github.com/methos237/spring-boot-kafka-ecommerce-order-tracking/actions/workflows/ci.yml/badge.svg)](https://github.com/methos237/spring-boot-kafka-ecommerce-order-tracking/actions/workflows/ci.yml)
+[![CI](https://github.com/methos237/waybill/actions/workflows/ci.yml/badge.svg)](https://github.com/methos237/waybill/actions/workflows/ci.yml)
 
 Event-driven e-commerce order tracking built with Spring Boot 4 and Apache Kafka.
 
@@ -10,7 +10,7 @@ A customer places an order. Payment and inventory are handled by independent ser
 
 ```bash
 docker compose up -d --wait                 # Kafka 9092, Schema Registry 8085, Kafka UI http://localhost:8090, Postgres 5433
-mvn -B verify                               # build + 34 tests (Testcontainers starts its own Kafka, Postgres, Schema Registry)
+mvn -B verify                               # build + 37 tests (Testcontainers starts its own Kafka, Postgres, Schema Registry)
 for s in order-service payment-service inventory-service notification-service order-analytics; do
   java -jar $s/target/$s-0.1.0-SNAPSHOT.jar > /tmp/$s.log 2>&1 &
 done
@@ -201,7 +201,7 @@ Restart `payment-service` and the outcome topics do not grow.
 
 ## Transactional outbox
 
-`order-service` never calls Kafka from a request or a listener. `OrderEventPublisher` writes the event's JSON bytes and class name to an `outbox` table inside the caller's transaction (`Propagation.MANDATORY`, so a caller without a transaction fails loudly). `OutboxRelay` runs every 500 ms:
+`order-service` never calls Kafka from a request or a listener. `OrderEventPublisher` writes the event's Avro binary and class name to an `outbox` table inside the caller's transaction (`Propagation.MANDATORY`, so a caller without a transaction fails loudly). `OutboxRelay` runs every 500 ms:
 
 ```
 SELECT * FROM outbox ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED
@@ -250,7 +250,7 @@ Try it on a laptop with [kind](https://kind.sigs.k8s.io/):
 
 ```bash
 scripts/kind-up.sh             # build images, create cluster, load images, apply, wait, run load.sh through a port-forward
-kind delete cluster --name order-tracking
+kind delete cluster --name waybill
 ```
 
 The manifests are validated on every pull request: the CI `manifests` job renders `kubectl kustomize k8s/base` and runs it through `kubeconform -strict`, so a typo in a probe path or a wrong field name fails the build instead of the first deploy.
